@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1>Analytics Dashboard</h1>
+<p class="subtitle">Platform engagement and learning insights.</p>
+
+<div class="grid" style="margin-bottom: 3rem;">
+    <div class="card stat-card">
+        <div class="stat-value">{{ total_views }}</div>
+        <div class="stat-label">Total Module Views</div>
+    </div>
+    <div class="card stat-card">
+        <div class="stat-value">{{ total_completions }}</div>
+        <div class="stat-label">Module Completions</div>
+    </div>
+    <div class="card stat-card">
+        <div class="stat-value">{{ avg_session_time }}</div>
+        <div class="stat-label">Avg. Session Time</div>
+    </div>
+    <div class="card stat-card">
+        <div class="stat-value">{{ completion_rate }}</div>
+        <div class="stat-label">Completion Rate</div>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom: 3rem;">
+    <h3>Engagement Trends (Last 7 Days)</h3>
+    <canvas id="engagementChart" width="400" height="100"></canvas>
+</div>
+
+<h2>Confusion Zones</h2>
+<div class="card">
+    <p class="subtitle">Segments where learners frequently rewind or replay, indicating potential confusion.</p>
+
+    {% if confusion_zones %}
+    {% for zone in confusion_zones %}
+    <div class="confusion-zone" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <strong>{{ zone.title }}</strong><br>
+            <span style="font-family: monospace;">{{ zone.start }} - {{ zone.end }}</span>
+        </div>
+        <form action="{{ url_for('admin_regenerate_ai', module_id=zone.module_id) }}" method="POST">
+            <input type="hidden" name="focus_start" value="{{ zone.start_sec }}">
+            <input type="hidden" name="focus_end" value="{{ zone.end_sec }}">
+            <button type="submit" class="btn btn-sm btn-secondary">Regenerate Assistance</button>
+        </form>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p style="color: var(--secondary-color);">No significant confusion zones detected yet. (Requires event data)</p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('engagementChart').getContext('2d');
+    const engagementChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels | safe }},
+            datasets: [{
+                label: 'Daily Active Learners',
+                data: {{ chart_data | safe }},
+                borderColor: '#495057',
+                backgroundColor: 'rgba(73, 80, 87, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: '#eee'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

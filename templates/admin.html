@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h1>Admin Dashboard</h1>
+        <p class="subtitle">Manage courses and modules.</p>
+    </div>
+
+    <!-- Add Course Form Toggle (Simple inline for now) -->
+    <details>
+        <summary class="btn">Add New Course</summary>
+        <div class="card"
+            style="margin-top: 1rem; position: absolute; right: 2rem; z-index: 100; width: 300px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+            <form action="{{ url_for('admin_create_course') }}" method="POST">
+                <div class="form-group">
+                    <label>Course Title</label>
+                    <input type="text" name="title" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea name="description" rows="2"></textarea>
+                </div>
+                <div style="text-align: right;">
+                    <button type="submit" class="btn btn-sm">Create Course</button>
+                </div>
+            </form>
+        </div>
+    </details>
+</div>
+
+{% for course in courses %}
+<div class="card" style="border-left: 4px solid var(--primary-color);">
+    <div
+        style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+        <form action="{{ url_for('admin_update_course', course_id=course.id) }}" method="POST"
+            style="flex-grow: 1; margin-right: 2rem;">
+            <input type="text" name="title" value="{{ course.title }}"
+                style="font-size: 1.25rem; font-weight: 700; border: none; background: transparent; width: 100%; margin-bottom: 0.5rem;">
+            <textarea name="description" rows="1"
+                style="width: 100%; font-size: 0.95rem; border: 1px solid transparent; background: transparent; resize: none;">{{ course.description }}</textarea>
+            <button type="submit" class="btn btn-secondary btn-sm" style="margin-top: 0.5rem; display: none;">Save
+                Course Details</button>
+            <!-- Hidden unless focused? For now relying on user pressing Enter or we can make it visible on hover/focus -->
+        </form>
+
+        <form action="{{ url_for('admin_delete_course', course_id=course.id) }}" method="POST"
+            onsubmit="return confirm('Delete this course and ALL its modules?');">
+            <button type="submit" class="btn btn-secondary btn-sm" style="color: #c0392b; border-color: #c0392b;">Delete
+                Course</button>
+        </form>
+    </div>
+
+    <!-- Modules Table for this Course -->
+    <table style="margin-top: 1rem;">
+        <thead>
+            <tr>
+                <th style="width: 40%;">Module Details</th>
+                <th style="width: 30%;">Content</th>
+                <th style="width: 15%;">Status</th>
+                <th style="width: 15%;">AI & Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Add Module Row -->
+            <tr style="background-color: var(--hover-bg);">
+                <td colspan="4">
+                    <details>
+                        <summary style="cursor: pointer; font-weight: 500; color: var(--primary-color);">+ Add Module to
+                            "{{ course.title }}"</summary>
+                        <form action="{{ url_for('admin_create_module') }}" method="POST"
+                            style="margin-top: 1rem; padding: 1rem; background: #fff; border-radius: 4px;">
+                            <input type="hidden" name="course_id" value="{{ course.id }}">
+                            <div class="form-group">
+                                <label>Module Title</label>
+                                <input type="text" name="title" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Description</label>
+                                <input type="text" name="description">
+                            </div>
+                            <div class="form-group">
+                                <label>Transcript (Optional initial text)</label>
+                                <textarea name="transcript_text" rows="2"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-sm">Create Module</button>
+                        </form>
+                    </details>
+                </td>
+            </tr>
+
+            {% if modules_by_course[course.id] %}
+            {% for m in modules_by_course[course.id] %}
+            <tr>
+                <td>
+                    <form action="{{ url_for('admin_update_module', module_id=m['id']) }}" method="POST">
+                        <div class="form-group">
+                            <input type="text" name="title" value="{{ m['title'] }}" style="font-weight: bold;">
+                        </div>
+                        <div class="form-group">
+                            <textarea name="description" rows="2">{{ m['description'] }}</textarea>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-sm btn-secondary">Save Changes</button>
+                            <a href="{{ url_for('module_detail', module_id=m['id']) }}" class="btn btn-sm btn-secondary"
+                                target="_blank" style="margin-left: 0.5rem;">View</a>
+                            <button type="submit" formaction="{{ url_for('admin_delete_module', module_id=m['id']) }}"
+                                onclick="return confirm('Delete this module?')" class="btn btn-sm btn-secondary"
+                                style="color: #c0392b; border-color: #e74c3c; margin-left: 0.5rem;">Delete</button>
+                        </div>
+                    </form>
+                </td>
+                <td>
+                    <form action="{{ url_for('admin_update_module', module_id=m['id']) }}" method="POST">
+                        <input type="hidden" name="title" value="{{ m['title'] }}">
+                        <input type="hidden" name="description" value="{{ m['description'] }}">
+
+                        <div class="form-group">
+                            <label>Embed Code</label>
+                            <textarea name="kaltura_embed_html" rows="3"
+                                style="font-size: 0.8rem; font-family: monospace;">{{ m['kaltura_embed_html'] }}</textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Transcript</label>
+                            <textarea name="transcript_text" rows="3"
+                                style="font-size: 0.8rem;">{{ m['transcript_text'] }}</textarea>
+                        </div>
+                        <div style="text-align: right;">
+                            <button type="submit" class="btn btn-sm">Update Content</button>
+                        </div>
+                    </form>
+                </td>
+                <td>
+                    <form action="{{ url_for('admin_toggle_publish', module_id=m['id']) }}" method="POST">
+                        <span class="status-badge {{ 'status-published' if m['publish_status'] else '' }}">
+                            {{ "Published" if m['publish_status'] else "Draft" }}
+                        </span>
+                        <div style="margin-top: 0.5rem;">
+                            <button type="submit" class="btn btn-sm btn-secondary" style="font-size: 0.8rem;">
+                                {{ "Unpublish" if m['publish_status'] else "Publish Now" }}
+                            </button>
+                        </div>
+                    </form>
+                </td>
+                <td>
+                    <div style="margin-bottom: 0.5rem;">
+                        {% if m['has_ai'] %}
+                        <span class="status-badge status-published">AI Generated</span>
+                        {% else %}
+                        <span class="status-badge">No AI</span>
+                        {% endif %}
+                    </div>
+
+                    <form action="{{ url_for('admin_regenerate_ai', module_id=m['id']) }}" method="POST"
+                        style="margin-bottom: 0.5rem;">
+                        <button type="submit" class="btn btn-sm btn-secondary">Regenerate</button>
+                    </form>
+
+
+                </td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="4" style="text-align: center; color: var(--secondary-color);">No modules in this course
+                    yet.</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endfor %}
+{% endblock %}

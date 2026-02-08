@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section">
+    <a href="{{ url_for('index') }}" class="btn-secondary btn-sm">&larr; Back to Catalog</a>
+    <div style="margin-top: 1rem;">
+        <h1>{{ course.title }}</h1>
+        <p class="subtitle">{{ course.description }}</p>
+    </div>
+</div>
+
+<h2>Modules</h2>
+<div class="grid" style="grid-template-columns: 1fr;">
+    {% for module in modules %}
+    <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h3>{{ module.title }}</h3>
+            <p>{{ module.description }}</p>
+        </div>
+        <a href="{{ url_for('module_detail', module_id=module.id) }}" class="btn">Start Module</a>
+    </div>
+    {% else %}
+    <p>No published modules available yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

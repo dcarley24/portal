@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="module-layout">
+    <!-- Main Content: Player -->
+    <div class="main-content">
+        <a href="{{ url_for('course_detail', course_id=module.course_id) }}" class="btn-secondary btn-sm"
+            style="margin-bottom: 1rem; display:inline-block;">&larr; Back to Course</a>
+
+        <h2>{{ module.title }}</h2>
+
+        <!-- Video Player Container -->
+        <!-- We use a wrapper to help with generic responsiveness and event capturing -->
+        <div id="player-wrapper" class="video-container" data-module-id="{{ module.id }}">
+            {% if module.kaltura_embed_html %}
+            {{ module.kaltura_embed_html | safe }}
+            {% else %}
+            <div style="text-align:center;">
+                <p>No video embed configured.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div style="margin-top: 2rem;">
+            <h3>Module Description</h3>
+            <p>{{ module.description }}</p>
+        </div>
+    </div>
+
+    <!-- Sidebar: AI Companion -->
+    <div class="ai-panel">
+        <div class="card">
+            <h3>AI Companion</h3>
+
+            {% if ai %}
+            <div class="tabs">
+                <!-- Simple sections for now -->
+                <div style="margin-bottom: 2rem;">
+                    <h4 style="font-size: 0.9rem; color: var(--secondary-color);">Summary</h4>
+                    <p style="font-size: 0.95rem;">{{ ai.summary_text }}</p>
+                </div>
+
+                <div style="margin-bottom: 2rem;">
+                    <h4 style="font-size: 0.9rem; color: var(--secondary-color);">Chapters</h4>
+                    <ul class="chapter-list">
+                        {% for chapter in ai.chapters_json | from_json %}
+                        <li class="chapter-item" onclick="seekTo({{ chapter.start_seconds }}, '{{ chapter.title }}')">
+                            <span>{{ chapter.title }}</span>
+                            <span class="timestamp">{{ "%02d:%02d" | format((chapter.start_seconds / 60)|int,
+                                (chapter.start_seconds % 60)|int) }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div style="margin-bottom: 2rem;">
+                    <h4 style="font-size: 0.9rem; color: var(--secondary-color);">Key Takeaways</h4>
+                    <div class="takeaways">
+                        <ul>
+                            {% for item in ai.takeaways_json | from_json %}
+                            <li>{{ item }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 style="font-size: 0.9rem; color: var(--secondary-color);">Knowledge Check</h4>
+                    {% for q in ai.quiz_json | from_json %}
+                    {% set q_index = loop.index0 %}
+                    <div class="quiz-item" style="margin-bottom: 1rem;">
+                        <p style="font-weight: 500; margin-bottom: 0.5rem;">{{ q.question }}</p>
+                        <div class="quiz-options">
+                            {% for option in q.options %}
+                            <label class="quiz-option" for="q{{ q_index }}_opt{{ loop.index }}">
+                                <input type="radio" name="q{{ q_index }}" id="q{{ q_index }}_opt{{ loop.index }}"
+                                    onclick="checkAnswer(this, {{ loop.index0 }}, {{ q.correct_index }})">
+                                {{ option }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <p style="color: var(--secondary-color); font-style: italic;">AI content not generated yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    // Module Context
+    const MODULE_ID = {{ module.id }};
+
+    // Simple Quiz Interaction
+    function checkAnswer(input, optionIndex, correctIndex) {
+        const parent = input.closest('.quiz-option');
+        if (optionIndex === correctIndex) {
+            parent.classList.add('correct');
+        } else {
+            parent.classList.add('incorrect');
+        }
+    }
+</script>
+{% endblock %}

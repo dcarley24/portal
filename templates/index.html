@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section">
+    <h1>Course Catalog</h1>
+    <p class="subtitle">Explore our AI-enhanced video training library.</p>
+</div>
+
+<div class="grid">
+    {% for course in courses %}
+    <a href="{{ url_for('course_detail', course_id=course.id) }}" style="text-decoration: none; color: inherit;">
+        <div class="card">
+            <h3>{{ course.title }}</h3>
+            <p>{{ course.description }}</p>
+            <span class="btn btn-sm btn-secondary">View Course</span>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+{% endblock %}
