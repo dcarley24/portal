@@ -225,6 +225,30 @@ def log_event():
     conn.close()
     return jsonify({'status': 'ok'})
 
+@app.route('/admin/db/restore', methods=['POST'])
+def admin_restore_db():
+    if 'db_file' not in request.files:
+        flash('No file part')
+        return redirect(url_for('admin'))
+    file = request.files['db_file']
+    if file.filename == '':
+        flash('No selected file')
+        return redirect(url_for('admin'))
+    
+    if file:
+        # Overwrite the current DB file
+        # Check current DB path
+        db_path = db.DB_NAME
+        print(f"Restoring DB to {db_path}...")
+        try:
+            # We assume the user is uploading a valid sqlite file
+            file.save(db_path)
+            flash('Database restored successfully! Restarting recommended.')
+        except Exception as e:
+            flash(f'Error restoring database: {e}')
+            
+    return redirect(url_for('admin'))
+
 @app.route('/analytics')
 def analytics():
     conn = db.get_db_connection()
