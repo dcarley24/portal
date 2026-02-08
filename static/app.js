@@ -80,26 +80,51 @@ function attachStandardListeners(video) {
 
 function handleKalturaMessage(event) {
     // Kaltura messages often come as strings or JSON
-    // This is a heuristic based on standard Kaltura embed behavior
     // We log everything to console first for debugging/demo
 
-    // console.log("Message received:", event.data);
+    // Filter out react-devtools or other noise if necessary, but for now log all
+    console.log("[Debug] Incoming Message:", event.data, "Origin:", event.origin);
 
-    // Mock implementation for the "Assume we only have Kaltura embed codes" constraint
-    // If the embed code doesn't magically emit events we can catch easily without the library,
-    // we might need to rely on the user confirming playback or simulating it for the "Prove automation" part.
-    // However, usually Kaltura iframes emit notifications.
-
-    // Check if it's a kaltura notification
-    // (This part depends heavily on the specific embed type: v2 vs v7)
+    // Try to parse if string
+    let data = event.data;
+    if (typeof data === 'string') {
+        try {
+            data = JSON.parse(data);
+            console.log("[Debug] Parsed JSON:", data);
+        } catch (e) {
+            // Not JSON
+        }
+    }
 }
 
 // Chapter Seeking
 window.seekTo = function (seconds, title) {
-    // Log the click
+    // 1. Visual Feedback (Faking it / confirming action)
+    const container = document.querySelector('.video-container');
+    let overlay = container.querySelector('.seek-feedback');
+
+    // Create overlay if missing
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.className = 'seek-feedback';
+        container.appendChild(overlay);
+        // Ensure container is relative for absolute positioning
+        if (getComputedStyle(container).position === 'static') {
+            container.style.position = 'relative';
+        }
+    }
+
+    // Show overlay
+    overlay.textContent = `Seeking to ${title}...`;
+    overlay.classList.add('active');
+    setTimeout(() => {
+        overlay.classList.remove('active');
+    }, 1500);
+
+    // 2. Log Telemetry
     sendEvent('chapter_click', title, seconds);
 
-    // Attempt to control player
+    // 3. Attempt Control
     const videoEl = document.querySelector('video');
     if (videoEl) {
         videoEl.currentTime = seconds;
@@ -121,20 +146,25 @@ window.seekTo = function (seconds, title) {
         }
 
         // 2. Iframe postMessage (V7 / Universal)
+        // Try to target ONLY kaltura iframes if possible, or all.
         const iframes = document.querySelectorAll('iframe');
         iframes.forEach(iframe => {
             try {
                 const win = iframe.contentWindow;
 
-                // V2/Standard PostMessage
+                // standard
                 win.postMessage(JSON.stringify({ method: 'currentTime', value: seconds }), '*');
                 win.postMessage(JSON.stringify({ method: 'play' }), '*');
 
-                // V7/Playkit Action
+                // playkit action
                 win.postMessage(JSON.stringify({ action: 'seek', value: seconds }), '*');
                 win.postMessage(JSON.stringify({ action: 'play' }), '*');
 
-                // V7 Legacy / KDP3
+                // playkit messageType
+                win.postMessage(JSON.stringify({ messageType: 'seek', payload: { time: seconds } }), '*');
+                win.postMessage(JSON.stringify({ messageType: 'play' }), '*');
+
+                // legacy
                 win.postMessage(JSON.stringify({ method: 'seek', value: seconds }), '*');
 
                 console.log(`[postMessage] Sent seek commands to iframe at ${seconds}s`);
@@ -146,10 +176,8 @@ window.seekTo = function (seconds, title) {
 
         if (!commandSent) {
             console.warn("No controllable player found for seek.");
-            // Optional: alert(`Seeking to ${seconds}s (Player control unavailable)`);
         }
 
-        // Simulating the seek result for the analytics proof:
         console.log(`Simulated seek to ${seconds}s`);
     }
 };

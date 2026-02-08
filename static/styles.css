@@ -188,6 +188,27 @@ textarea {
     border: none;
 }
 
+/* Seek Feedback Overlay */
+.seek-feedback {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 1rem 2rem;
+    border-radius: 8px;
+    font-weight: 600;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.seek-feedback.active {
+    opacity: 1;
+}
+
 /* AI Panel */
 .ai-panel h3 {
     font-size: 1rem;
