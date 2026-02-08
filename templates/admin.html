@@ -170,4 +170,21 @@
     </table>
 </div>
 {% endfor %}
+
+<div style="margin-top: 3rem; margin-bottom: 2rem;">
+    <h2>System Management</h2>
+    <div class="card" style="border-left: 4px solid #f39c12;">
+        <h3>Restore Database</h3>
+        <p class="subtitle">Upload a local <code>app.db</code> to overwrite the current environment's database.</p>
+        <form action="{{ url_for('admin_restore_db') }}" method="POST" enctype="multipart/form-data"
+            style="display: flex; gap: 1rem; align-items: center; margin-top: 1rem;">
+            <input type="file" name="db_file" accept=".db" required>
+            <button type="submit" class="btn btn-sm"
+                style="background-color: #f39c12; border-color: #f39c12; color: white;"
+                onclick="return confirm('WARNING: This will overwrite the entire database. Continue?')">Upload &
+                Restore</button>
+        </form>
+    </div>
+</div>
+
 {% endblock %}
